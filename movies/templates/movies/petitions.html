@@ -1,0 +1,96 @@
+﻿{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<section class="py-5">
+  <div class="container">
+    <div class="row">
+      <div class="col-12 col-lg-10 mx-auto">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
+          <div>
+            <h1 class="mb-1">Movie Petitions</h1>
+            <p class="text-muted mb-0">Request new titles and rally support from the community.</p>
+          </div>
+          <div class="mt-3 mt-md-0 text-md-end">
+            <span class="badge bg-dark fs-6">Active Petitions: {{ template_data.petitions|length }}</span>
+          </div>
+        </div>
+
+        {% if messages %}
+        <div class="mb-4">
+          {% for message in messages %}
+          <div class="alert alert-{{ message.tags|default:'info' }} mb-2" role="alert">
+            {{ message }}
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="card shadow-sm mb-5">
+          <div class="card-body">
+            <h2 class="h4 mb-3">Start a New Petition</h2>
+            {% if user.is_authenticated %}
+            <form method="post" action="{% url 'movies.petitions.create' %}">
+              {% csrf_token %}
+              <div class="mb-3">
+                <label class="form-label" for="movie_title">Movie Title</label>
+                <input type="text" class="form-control" id="movie_title" name="movie_title" placeholder="Enter the movie you want to see" required>
+              </div>
+              <div class="mb-3">
+                <label class="form-label" for="description">Why should we include it?</label>
+                <textarea class="form-control" id="description" name="description" rows="3" placeholder="Optional details to help others vote"></textarea>
+              </div>
+              <div class="d-flex justify-content-end">
+                <button type="submit" class="btn btn-primary px-4">Submit Petition</button>
+              </div>
+            </form>
+            {% else %}
+            <p class="mb-0">Please <a href="{% url 'accounts.login' %}">log in</a> or <a href="{% url 'accounts.signup' %}">create an account</a> to start a petition.</p>
+            {% endif %}
+          </div>
+        </div>
+
+        {% if template_data.petitions %}
+        {% for petition in template_data.petitions %}
+        <div class="card mb-4 border-0 shadow-sm">
+          <div class="card-body">
+            <div class="d-flex flex-column flex-md-row justify-content-between">
+              <div class="me-md-3">
+                <h3 class="h5 mb-1">{{ petition.movie_title }}</h3>
+                <div class="text-muted small mb-2">
+                  Submitted by {{ petition.created_by.username }} on {{ petition.created_at|date:"M d, Y" }}
+                </div>
+                {% if petition.description %}
+                <p class="mb-3">{{ petition.description }}</p>
+                {% endif %}
+              </div>
+              <div class="text-md-end">
+                <span class="badge bg-success fs-6 mb-3">Yes Votes: {{ petition.yes_votes }}</span>
+                {% if user.is_authenticated %}
+                  {% if petition.id in template_data.voted_petition_ids %}
+                  <button class="btn btn-outline-secondary" disabled>Already Voted</button>
+                  {% else %}
+                  <form method="post" action="{% url 'movies.petitions.vote' petition.id %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-success">Vote Yes</button>
+                  </form>
+                  {% endif %}
+                {% else %}
+                <a class="btn btn-outline-primary" href="{% url 'accounts.login' %}">Log in to vote</a>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div class="text-center py-5 bg-light rounded">
+          <h3 class="h5">No petitions yet</h3>
+          <p class="text-muted">Be the first to suggest a new movie for the catalog.</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock content %}
